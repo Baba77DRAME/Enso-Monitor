@@ -13,19 +13,6 @@ def get_observations(
     page: int = 1,
     page_size: int = 50,
 ) -> Tuple[int, List[Observation]]:
-    """
-    Récupère les observations ONI depuis PostgreSQL avec filtres et pagination.
-
-    Paramètres :
-    - start_date : filtrer les observations à partir de cette date (incluse)
-    - end_date   : filtrer les observations jusqu'à cette date (incluse)
-    - page       : numéro de page (commence à 1)
-    - page_size  : nombre de résultats par page
-
-    Retourne :
-    - total   : nombre total d'observations correspondant aux filtres
-    - results : liste des observations de la page courante, triées par period_start
-    """
     query = db.query(Observation)
 
     if start_date is not None:

@@ -1,17 +1,7 @@
-/**
- * Tests du composant Dashboard.
- *
- * IMPORTANT : les données utilisées ici sont des FIXTURES DE TEST.
- * Elles ne représentent pas des valeurs ONI officielles.
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Dashboard } from '../pages/Dashboard'
 
-// ---------------------------------------------------------------------------
-// Fixtures de test (données fictives, identifiées comme telles)
-// ---------------------------------------------------------------------------
 const FIXTURE_PAGE_1 = {
   total: 3,
   page: 1,
@@ -32,9 +22,6 @@ const FIXTURE_FILTERED = {
   ],
 }
 
-// ---------------------------------------------------------------------------
-// Mock de fetch
-// ---------------------------------------------------------------------------
 beforeEach(() => {
   vi.restoreAllMocks()
 })
@@ -49,9 +36,6 @@ function mockFetch(payload: object) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Test 1 : chargement initial — les statistiques sont affichées
-// ---------------------------------------------------------------------------
 it('affiche les statistiques après chargement', async () => {
   mockFetch(FIXTURE_PAGE_1)
   render(<Dashboard />)
@@ -63,19 +47,12 @@ it('affiche les statistiques après chargement', async () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Test 2 : état de chargement visible
-// ---------------------------------------------------------------------------
 it('affiche un indicateur de chargement', async () => {
-  // fetch qui ne se résout jamais
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
   render(<Dashboard />)
   expect(screen.getByText(/chargement/i)).toBeInTheDocument()
 })
 
-// ---------------------------------------------------------------------------
-// Test 3 : état d'erreur visible
-// ---------------------------------------------------------------------------
 it("affiche un message d'erreur si l'API est inaccessible", async () => {
   vi.stubGlobal(
     'fetch',
@@ -87,9 +64,6 @@ it("affiche un message d'erreur si l'API est inaccessible", async () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Test 4 : changement de période → nouvelle requête fetch
-// ---------------------------------------------------------------------------
 it('envoie une nouvelle requête fetch quand la période change', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
@@ -102,7 +76,6 @@ it('envoie une nouvelle requête fetch quand la période change', async () => {
 
   const callsBefore = fetchMock.mock.calls.length
 
-  // Changer la date de début
   const startInput = screen.getByLabelText('Du')
   fireEvent.change(startInput, { target: { value: '2014-01-01' } })
 
@@ -111,9 +84,6 @@ it('envoie une nouvelle requête fetch quand la période change', async () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Test 5 : zéro résultat → pas d'erreur, message "Aucune observation"
-// ---------------------------------------------------------------------------
 it('affiche "Aucune observation" quand la période ne contient pas de données', async () => {
   mockFetch({ total: 0, page: 1, page_size: 200, results: [] })
   render(<Dashboard />)
@@ -122,21 +92,7 @@ it('affiche "Aucune observation" quand la période ne contient pas de données',
   })
 })
 
-// ===========================================================================
-// TEST FONCTIONNEL 3 — FRONTEND (exigé)
-// Vérifier que le changement de période met à jour les valeurs affichées.
-// ===========================================================================
-
 it('[FONCTIONNEL 3] les valeurs affichées se mettent à jour quand la période change', async () => {
-  /**
-   * Scénario :
-   * 1. Chargement initial → FIXTURE_PAGE_1
-   *    → dernière obs DJF 2020 (oni=0.2) → phase = Neutre
-   * 2. Changement de date de début → FIXTURE_FILTERED
-   *    → dernière obs JJA 2015 (oni=-0.7) → phase = La Niña
-   * On vérifie que la phase affichée change, prouvant que les données
-   * sont bien mises à jour et pas simplement gardées en cache.
-   */
   const fetchMock = vi.fn()
     .mockResolvedValueOnce({ ok: true, json: async () => FIXTURE_PAGE_1 })
     .mockResolvedValue({ ok: true, json: async () => FIXTURE_FILTERED })
@@ -144,19 +100,15 @@ it('[FONCTIONNEL 3] les valeurs affichées se mettent à jour quand la période 
   vi.stubGlobal('fetch', fetchMock)
   render(<Dashboard />)
 
-  // État initial : phase Neutre (DJF 2020, oni=0.2 est entre -0.5 et +0.5)
   await waitFor(() => {
     expect(screen.getByText('Neutre')).toBeInTheDocument()
   })
 
-  // Changer la date de début → déclenche un nouveau fetch
   const startInput = screen.getByLabelText('Du')
   fireEvent.change(startInput, { target: { value: '2014-01-01' } })
 
-  // Après le refetch : phase La Niña (JJA 2015, oni=-0.7 ≤ -0.5)
   await waitFor(() => {
     expect(screen.getByText('La Niña')).toBeInTheDocument()
-    // La phase précédente ne doit plus être affichée
     expect(screen.queryByText('Neutre')).not.toBeInTheDocument()
   })
 })

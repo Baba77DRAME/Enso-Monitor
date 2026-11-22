@@ -1,11 +1,10 @@
 import logging
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import insert
 
 logger = logging.getLogger(__name__)
 
-# Colonnes exportées vers la base de données
 DB_COLUMNS = [
     "season",
     "year",
@@ -19,10 +18,6 @@ DB_COLUMNS = [
 
 
 def prepare_for_db(df: pd.DataFrame) -> list[dict]:
-    """
-    Prépare les données transformées pour l'insertion en base de données.
-    Retourne une liste de dicts prêts pour SQLAlchemy.
-    """
     df_db = df[DB_COLUMNS].copy()
     records = df_db.to_dict(orient="records")
     logger.info(f"{len(records)} enregistrements prêts pour la base de données")
@@ -30,20 +25,10 @@ def prepare_for_db(df: pd.DataFrame) -> list[dict]:
 
 
 def insert_observations(records: list[dict], database_url: str) -> dict:
-    """
-    Insère les observations dans PostgreSQL.
-
-    Utilise INSERT ... ON CONFLICT DO NOTHING pour éviter les doublons
-    lors d'imports successifs (la contrainte uq_observation_season_year
-    garantit l'unicité).
-
-    Retourne un dict avec le nombre d'insérés et d'ignorés.
-    """
     from sqlalchemy import Table, MetaData
 
     engine = create_engine(database_url)
 
-    # Charge la table observations depuis la BDD (sans redéfinir le modèle)
     metadata = MetaData()
     metadata.reflect(bind=engine, only=["observations"])
     observations_table = metadata.tables["observations"]

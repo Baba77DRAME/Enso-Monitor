@@ -1,17 +1,7 @@
-/**
- * Tests du composant Comparison.
- *
- * IMPORTANT : les données utilisées ici sont des FIXTURES DE TEST.
- * Elles ne représentent pas des épisodes NOAA officiels.
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Comparison } from '../pages/Comparison'
 
-// ---------------------------------------------------------------------------
-// Fixtures de test
-// ---------------------------------------------------------------------------
 const FIXTURE_EPISODES = [
   {
     id: 1,
@@ -54,9 +44,6 @@ const FIXTURE_EPISODE_2_DETAIL = {
   ],
 }
 
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
 beforeEach(() => {
   vi.restoreAllMocks()
 })
@@ -75,7 +62,6 @@ function mockEpisodesApi(detailMap: Record<number, object> = {}) {
           json: async () => detail ?? { detail: 'Not found' },
         })
       }
-      // Liste des épisodes
       return Promise.resolve({
         ok: true,
         json: async () => FIXTURE_EPISODES,
@@ -83,10 +69,6 @@ function mockEpisodesApi(detailMap: Record<number, object> = {}) {
     })
   )
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 it('affiche les sélecteurs d\'épisodes après chargement', async () => {
   mockEpisodesApi()
@@ -103,7 +85,6 @@ it('affiche les épisodes dans les sélecteurs', async () => {
   render(<Comparison />)
 
   await waitFor(() => {
-    // Les deux types apparaissent dans les options des selects (getAllBy car présents 2x)
     expect(screen.getAllByText(/El Niño/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/La Niña/).length).toBeGreaterThan(0)
   })
@@ -126,10 +107,8 @@ it('affiche les statistiques de l\'épisode A après sélection', async () => {
   })
 
   await waitFor(() => {
-    // "Durée" et "Pic" sont des labels exclusifs à la section stats (pas dans les options)
     expect(screen.getByText('Durée')).toBeInTheDocument()
     expect(screen.getByText('Pic')).toBeInTheDocument()
-    // Vérifier la valeur de durée : 6 saisons
     expect(screen.getByText('6')).toBeInTheDocument()
   })
 })
@@ -144,13 +123,11 @@ it('affiche le graphique comparatif quand les deux épisodes sont sélectionnés
   await waitFor(() => screen.getByLabelText('Épisode A'))
 
   fireEvent.change(screen.getByLabelText('Épisode A'), { target: { value: '1' } })
-  // Attendre que les stats de l'épisode A soient affichées
   await waitFor(() => screen.getByText('Durée'))
 
   fireEvent.change(screen.getByLabelText('Épisode B'), { target: { value: '2' } })
 
   await waitFor(() => {
-    // Le bloc interprétation n'apparaît que quand les deux épisodes sont chargés
     expect(screen.getByText(/lecture des résultats/i)).toBeInTheDocument()
   })
 })
@@ -168,9 +145,7 @@ it('affiche les limites méthodologiques dans la section interprétation', async
   fireEvent.change(screen.getByLabelText('Épisode B'), { target: { value: '2' } })
 
   await waitFor(() => {
-    // La section limites doit être visible (texte présent dans Comparison.tsx)
     expect(screen.getByText(/limites à garder en tête/i)).toBeInTheDocument()
-    // Vérifier qu'une limite spécifique est présente
     expect(screen.getByText(/5 saisons consécutives/i)).toBeInTheDocument()
   })
 })
