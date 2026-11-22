@@ -10,10 +10,6 @@ from app.core.database import Base, get_db
 from app.main import app
 from app.models.observation import Observation
 
-# ---------------------------------------------------------------------------
-# Base de données SQLite en mémoire (tests uniquement, sans PostgreSQL)
-# StaticPool : toutes les connexions partagent la même base en mémoire
-# ---------------------------------------------------------------------------
 TEST_DB_URL = "sqlite://"
 
 engine_test = create_engine(
@@ -25,7 +21,6 @@ SessionTest = sessionmaker(autocommit=False, autoflush=False, bind=engine_test)
 
 
 def override_get_db():
-    """Remplace get_db par une session SQLite pour les tests."""
     db = SessionTest()
     try:
         yield db
@@ -34,10 +29,6 @@ def override_get_db():
 
 
 def _make_test_observations():
-    """
-    Crée de nouvelles instances d'Observation pour chaque appel.
-    Les données sont fictives — jamais présentées comme des valeurs NOAA.
-    """
     return [
         Observation(
             season="DJF", year=2000, period_start=date(2000, 1, 1),
@@ -67,12 +58,6 @@ def _make_test_observations():
 
 
 def _make_episode_observations():
-    """
-    Crée des observations formant 2 épisodes identifiables :
-      - El Niño : 6 saisons (1997), pic à 2.3°C
-      - La Niña : 5 saisons (1999), pic à -1.2°C
-    Ces données sont fictives — identifiées comme fixtures de test.
-    """
     nino = [
         ("DJF", 1, 1997, 1.2),
         ("JFM", 2, 1997, 1.6),
@@ -106,13 +91,11 @@ def _make_episode_observations():
 
 @pytest.fixture
 def client():
-    """Client HTTP sans base de données (tests routes /, /health)."""
     return TestClient(app)
 
 
 @pytest.fixture
 def empty_db_client():
-    """Client HTTP avec SQLite vide — aucune observation en base."""
     empty_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -138,10 +121,6 @@ def empty_db_client():
 
 @pytest.fixture
 def episode_client():
-    """
-    Client HTTP avec SQLite peuplé d'observations formant 2 épisodes.
-    Utilisé pour tester /api/v1/episodes/.
-    """
     ep_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -172,11 +151,6 @@ def episode_client():
 
 @pytest.fixture
 def db_client():
-    """
-    Client HTTP avec base SQLite en mémoire.
-    Utilisé pour tester les routes /api/v1/observations.
-    Crée des instances fraîches à chaque appel pour éviter les conflits de session.
-    """
     Base.metadata.create_all(bind=engine_test)
     app.dependency_overrides[get_db] = override_get_db
 
@@ -188,6 +162,5 @@ def db_client():
     with TestClient(app) as c:
         yield c
 
-    # Nettoyage après chaque test
     Base.metadata.drop_all(bind=engine_test)
     app.dependency_overrides.clear()

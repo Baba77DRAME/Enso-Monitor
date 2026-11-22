@@ -1,321 +1,606 @@
 ================================================================================
-ENSO MONITOR - DOCUMENTATION DU PROJET
+ENSO MONITOR — DOSSIER DE CONCEPTION
 ================================================================================
-Auteur       : Baba
-Date de début: 2026-11-04
-Dépôt GitHub : https://github.com/Baba77DRAME/Enso-Monitor
+Auteur        : Baba Drame
+Date          : 2026-11-21
+Dépôt GitHub  : https://github.com/Baba77DRAME/Enso-Monitor
 ================================================================================
-
-RÈGLES DE DOCUMENTATION
-------------------------
-- Toute la documentation explicative est centralisée dans ce fichier.
-- Le README.md ne contient qu'une présentation courte + instructions essentielles.
-- Ce fichier est mis à jour après chaque étape de développement.
-- Aucune information n'est déclarée comme vérifiée sans l'avoir réellement testée.
 
 
 ================================================================================
-PRÉSENTATION DU PROJET
+1. PRÉSENTATION DU PROJET
 ================================================================================
 
-ENSO Monitor est une application web de visualisation des données climatiques
-basées sur l'indice ONI (Oceanic Niño Index) publié officiellement par la NOAA.
+ENSO Monitor est une application web de visualisation de l'indice ONI (Oceanic
+Niño Index), publié par la NOAA (National Oceanic and Atmospheric Administration).
 
-L'indice ONI mesure les anomalies de température de surface de la mer dans le
-Pacifique équatorial central. Il permet de détecter et classifier les phases :
-  - El Niño  : ONI >= +0.5°C pendant au moins 5 saisons consécutives
-  - La Niña  : ONI <= -0.5°C pendant au moins 5 saisons consécutives
+L'indice ONI mesure l'anomalie de température de surface de la mer dans le
+Pacifique équatorial central (région Niño 3.4). Il permet de détecter trois
+phases climatiques :
+  - El Niño  : ONI >= +0.5 °C pendant au moins 5 saisons consécutives
+  - La Niña  : ONI <= -0.5 °C pendant au moins 5 saisons consécutives
   - Neutre   : entre ces deux seuils
 
-Utilisateurs cibles : scientifiques, étudiants en climatologie, curieux du climat.
+L'application offre deux fonctionnalités principales :
+  1. Un dashboard de consultation des anomalies ONI sur une période sélectionnable
+  2. Un outil de comparaison de deux épisodes El Niño ou La Niña historiques
 
-Fonctionnalités prévues :
-  - Import automatique des données ONI depuis la NOAA (ETL)
-  - Stockage en base de données PostgreSQL
-  - API REST (FastAPI) exposant les données
-  - Interface web (React) avec graphiques interactifs
-
-
-================================================================================
-ARCHITECTURE TECHNIQUE
-================================================================================
-
-STACK :
-  Frontend  : React 18 + TypeScript + Vite
-  Backend   : Python 3.9.6 (macOS système, compatible stack) + FastAPI + Pydantic v2
-  Note      : Python 3.12 recommandé, installer via Homebrew si besoin
-  Base BDD  : PostgreSQL 15 + SQLAlchemy 2 + Alembic
+Stack technique :
+  Frontend  : React 19 + TypeScript + Vite 8 + Recharts
+  Backend   : Python 3.9 + FastAPI + Pydantic v2 + SQLAlchemy 2
+  Base BDD  : PostgreSQL 15 (Docker Compose) + Alembic
   ETL       : Pandas + NumPy + Requests
-  Tests     : Pytest (backend/etl) + Vitest (frontend)
-  Versioning: Git + GitHub
-
-STRUCTURE DES DOSSIERS :
-  enso-monitor/
-  ├── backend/
-  │   ├── app/
-  │   │   ├── models/      → Modèles SQLAlchemy (tables BDD)
-  │   │   ├── schemas/     → Schémas Pydantic (validation données)
-  │   │   ├── routers/     → Routes FastAPI (endpoints API)
-  │   │   ├── services/    → Logique métier (traitement données)
-  │   │   └── main.py      → Point d'entrée de l'API
-  │   ├── tests/           → Tests Pytest du backend
-  │   └── requirements.txt → Dépendances Python du backend
-  ├── etl/
-  │   ├── tests/           → Tests Pytest de l'ETL
-  │   └── requirements.txt → Dépendances Python de l'ETL
-  ├── frontend/            → Application React (initialisée à l'étape suivante)
-  ├── infrastructure/      → Fichiers Docker, docker-compose (à venir)
-  ├── docs/
-  │   └── diagrams/        → Schémas d'architecture (à venir)
-  ├── Documentation.txt    → CE FICHIER
-  ├── README.md            → Présentation courte + instructions
-  └── .gitignore
-
-POURQUOI CETTE ARCHITECTURE :
-  - Séparation claire des responsabilités (backend / etl / frontend)
-  - L'ETL est indépendant du backend : il peut tourner séparément (cron, script)
-  - Les __init__.py dans backend/etl permettent à Python de reconnaître
-    les dossiers comme des packages importables
-  - Les .gitkeep maintiennent les dossiers vides dans Git
-    (Git ne versionne pas les dossiers vides nativement)
+  Tests     : Pytest (backend/ETL) + Vitest (frontend)
 
 
 ================================================================================
-ÉTAPES DE DÉVELOPPEMENT
+2. CONTEXTE ET PROBLÉMATIQUE
 ================================================================================
 
---- ÉTAPE 0 : Initialisation du dépôt Git (2026-11-04) ---
+Le phénomène ENSO (El Niño-Southern Oscillation) est l'un des principaux
+facteurs de variabilité climatique interannuelle à l'échelle mondiale.
+La NOAA publie les données ONI depuis 1950 dans un fichier texte brut,
+sans interface de visualisation directe.
 
-Actions réalisées :
-  - Création du dépôt Git local dans /Users/babadrame/Desktop/Enso-Monitor
-  - Liaison avec GitHub : https://github.com/Baba77DRAME/Enso-Monitor
-  - Premier commit vide poussé sur la branche main
-  - Création de Documentation.txt
+Problématique :
+  Comment rendre ces données officielles accessibles, exploitables et
+  comparables pour un public non spécialisé, sans en dénaturer la rigueur ?
 
-Fichiers créés :
-  - Documentation.txt
+Contraintes identifiées :
+  - Les données sont publiées en format texte brut (colonnes espacées)
+  - L'indice est saisonnier (12 saisons glissantes de 3 mois)
+  - La définition officielle des épisodes impose un critère strict (5 saisons)
+  - Les données sont révisées périodiquement par la NOAA
 
-Résultats vérifiés :
-  - Dépôt accessible sur https://github.com/Baba77DRAME/Enso-Monitor
-
----
-
---- ÉTAPE 1 : Structure du projet et configuration (2026-11-04) ---
-
-Actions réalisées :
-  - Création de toute l'arborescence du projet
-  - Création des fichiers __init__.py pour les packages Python
-  - Création du point d'entrée backend : backend/app/main.py
-  - Création des fichiers requirements.txt (backend et etl)
-  - Création du .gitignore (Python + Node + macOS)
-  - Création du README.md
-  - Mise à jour complète de Documentation.txt
-
-Fichiers créés :
-  - .gitignore
-  - README.md
-  - backend/app/main.py
-  - backend/app/__init__.py
-  - backend/app/models/__init__.py
-  - backend/app/schemas/__init__.py
-  - backend/app/routers/__init__.py
-  - backend/app/services/__init__.py
-  - backend/tests/__init__.py
-  - backend/requirements.txt
-  - etl/__init__.py
-  - etl/tests/__init__.py
-  - etl/requirements.txt
-  - frontend/.gitkeep
-  - infrastructure/.gitkeep
-  - docs/diagrams/.gitkeep
-
-Fichiers modifiés :
-  - Documentation.txt (mise à jour complète)
-
-Choix techniques justifiés :
-  - FastAPI choisi pour sa performance, sa génération automatique de doc
-    Swagger (/docs) et sa compatibilité native avec Pydantic v2
-  - Pydantic v2 pour la validation des données (plus rapide que v1)
-  - SQLAlchemy 2 avec style déclaratif moderne
-  - Alembic pour les migrations de schéma BDD (versionner les changements BDD)
-  - Séparation backend/etl : l'import des données est un processus distinct
-    de l'API, plus propre et plus maintenable
-
-Résultats vérifiés :
-  - Arborescence créée et vérifiée avec `find . -not -path './.git/*'`
-  - Les fichiers __init__.py sont présents dans tous les packages Python
-  - main.py contient un endpoint /health fonctionnel (non démarré à ce stade,
-    les dépendances Python ne sont pas encore installées)
-
-Difficultés / Limites :
-  - Le frontend est un dossier vide pour l'instant (Vite sera initialisé
-    à l'étape suivante avec `npm create vite@latest`)
-  - L'infrastructure (Docker) est vide, à remplir plus tard
-  - Le backend ne peut pas démarrer sans les dépendances installées
-
-Tâches restantes (prochaines étapes) :
-  - Étape 3 : Initialisation du frontend React/TypeScript avec Vite
-  - Étape 4 : Configuration de la base de données PostgreSQL + Alembic
-  - Étape 5 : Modèle de données ONI + migration initiale
-  - Étape 6 : ETL - import des données NOAA
-  - Étape 7 : Routes API FastAPI ONI
-  - Étape 8 : Interface React avec graphiques
-
----
-
---- ÉTAPE 2 : Backend FastAPI - API, configuration, tests (2026-11-04) ---
-
-RÔLE DU BACKEND :
-  Le backend est le serveur central de l'application. Il expose une API REST
-  que le frontend consommera pour afficher les données. Il sera aussi le seul
-  composant à lire/écrire dans la base de données PostgreSQL.
-
-COMMENT FONCTIONNE FASTAPI :
-  FastAPI est un framework web Python. Il repose sur deux principes :
-  1. Les routes sont des fonctions Python décorées (@app.get, @app.post, etc.)
-  2. Les données entrantes/sortantes sont validées automatiquement par Pydantic
-  Bonus : FastAPI génère automatiquement une documentation interactive Swagger
-  accessible sur http://localhost:8000/docs sans aucun code supplémentaire.
-
-ORGANISATION DES FICHIERS CRÉÉS :
-  backend/
-  ├── app/
-  │   ├── core/
-  │   │   └── config.py       → Paramètres de l'application via Pydantic Settings
-  │   ├── routers/
-  │   │   └── health.py       → Route GET /health (état de l'API)
-  │   └── main.py             → Crée l'app FastAPI, charge config, branche routers
-  ├── tests/
-  │   ├── conftest.py         → Fixture partagée : client HTTP de test
-  │   └── test_main.py        → 7 tests des routes / et /health
-  ├── .env.example            → Template des variables d'environnement
-  └── pytest.ini              → Config Pytest (dossier tests, pythonpath)
-
-COMMENT FONCTIONNE PYDANTIC SETTINGS (config.py) :
-  - La classe Settings hérite de BaseSettings
-  - Chaque attribut a une valeur par défaut (utilisée si la variable env n'existe pas)
-  - Si un fichier .env existe, les valeurs y sont lues automatiquement
-  - model_config = SettingsConfigDict(...) définit le fichier .env à lire
-  - settings = Settings() crée une instance unique importée partout dans l'app
-  - Exemple : si DATABASE_URL est défini dans .env, il écrase la valeur par défaut
-
-ROUTES CRÉÉES ET VÉRIFIÉES :
-  GET /         → Retourne nom de l'API, version, lien vers /docs
-  GET /health   → Retourne {"status": "ok", "service": "ENSO Monitor API"}
-
-COMMENT FONCTIONNE LE ROUTEUR (health.py) :
-  - APIRouter() crée un mini-routeur indépendant
-  - On y définit des routes comme sur l'app principale
-  - Dans main.py, app.include_router(health.router) branche ce routeur
-  - Avantage : le code est organisé par domaine fonctionnel, pas tout dans main.py
-
-COMMENT FONCTIONNENT LES TESTS PYTEST :
-  - conftest.py définit une fixture "client" : c'est un TestClient FastAPI
-  - TestClient simule des requêtes HTTP sans démarrer de vrai serveur réseau
-  - Chaque test reçoit le client en paramètre et fait une vraie requête simulée
-  - On vérifie le status_code (200 = OK) et le contenu JSON de la réponse
-
-Fichiers créés :
-  - backend/app/core/__init__.py
-  - backend/app/core/config.py
-  - backend/app/routers/health.py
-  - backend/app/main.py         (remplace la version initiale)
-  - backend/tests/conftest.py
-  - backend/tests/test_main.py
-  - backend/.env.example
-  - backend/pytest.ini
-  - backend/.venv/              (environnement virtuel, non versionné)
-
-Choix techniques justifiés :
-  - SettingsConfigDict au lieu de class Config : syntaxe Pydantic v2 moderne,
-    évite les warnings de dépréciation
-  - pytest.ini avec pythonpath = . : permet à Pytest de trouver les modules
-    app.* sans erreur d'import
-  - conftest.py pour la fixture client : évite de répéter TestClient(app)
-    dans chaque test (principe DRY)
-  - Routeur séparé pour /health : prépare l'organisation modulaire du code
-    (un fichier par domaine : health, oni, stats...)
-
-Résultats vérifiés :
-  - Environnement virtuel créé : backend/.venv
-  - Dépendances installées depuis requirements.txt
-  - Tests lancés : pytest tests/ -v
-  - Résultat : 7 passed, 0 failed, 0 warnings
-    ✓ test_root_status_200
-    ✓ test_root_contains_message
-    ✓ test_root_contains_version
-    ✓ test_root_contains_docs_link
-    ✓ test_health_status_200
-    ✓ test_health_returns_ok
-    ✓ test_health_returns_service_name
-
-Difficultés rencontrées :
-  - Python disponible sur la machine : 3.9.6 (macOS système)
-    La cible était 3.12 mais 3.9.6 est compatible avec toute la stack
-  - Premier passage : warning Pydantic sur class Config (syntaxe v1)
-    → Corrigé immédiatement avec SettingsConfigDict (syntaxe v2)
-
-Tâches restantes :
-  - PostgreSQL non encore connecté (database_url présente dans config mais inutilisée)
-  - L'API peut démarrer mais n'a pas encore de données à servir
+Réponse apportée :
+  - Pipeline ETL automatisé qui télécharge, nettoie et stocke les données
+  - API REST avec filtres temporels et pagination
+  - Interface React avec graphique interactif et comparaison d'épisodes
 
 
 ================================================================================
-INSTALLATION ET LANCEMENT
+3. BESOINS FONCTIONNELS ET NON FONCTIONNELS
 ================================================================================
 
-Prérequis système :
-  - Python 3.11+  → vérifier : python3 --version
-  - Node.js 18+   → vérifier : node --version
-  - PostgreSQL 15+ → vérifier : psql --version
+BESOINS FONCTIONNELS :
 
-Cloner le projet :
-  git clone https://github.com/Baba77DRAME/Enso-Monitor.git
-  cd Enso-Monitor
+  BF-01  Importer automatiquement les données ONI depuis la NOAA
+  BF-02  Stocker les observations en base de données PostgreSQL
+  BF-03  Exposer les observations via une API REST paginée et filtrable
+  BF-04  Afficher un graphique ONI interactif filtrable par période
+  BF-05  Calculer et afficher la phase climatique actuelle (El Niño/La Niña/Neutre)
+  BF-06  Identifier les épisodes historiques selon le critère NOAA
+  BF-07  Comparer deux épisodes en les alignant par offset depuis leur début
+  BF-08  Afficher les limites méthodologiques de la comparaison
 
-Backend (étape 2 - FAIT) :
-  cd backend
-  python3 -m venv .venv
-  source .venv/bin/activate
-  pip install -r requirements.txt
-  uvicorn app.main:app --reload
-  # API disponible sur http://localhost:8000
-  # Doc Swagger   sur http://localhost:8000/docs
-  # Route racine  : GET http://localhost:8000/
-  # Route santé   : GET http://localhost:8000/health
+BESOINS NON FONCTIONNELS :
 
-Frontend (à faire à l'étape 3) :
-  cd frontend
-  npm install
-  npm run dev
-  # Interface disponible sur http://localhost:5173
-
-ETL (à faire à l'étape 6) :
-  cd etl
-  python3 -m venv .venv
-  source .venv/bin/activate
-  pip install -r requirements.txt
-
-Tests backend :
-  cd backend
-  source .venv/bin/activate
-  pytest
-
-Tests frontend :
-  cd frontend
-  npm run test
+  BNF-01  Performance : réponse API < 500 ms pour 921 observations
+  BNF-02  Fiabilité   : import ETL idempotent (relançable sans doublon)
+  BNF-03  Maintenabilité : séparation claire backend / ETL / frontend
+  BNF-04  Testabilité : 59 tests couvrant les 3 couches (ETL, API, UI)
+  BNF-05  Accessibilité : labels HTML sur les inputs pour navigation clavier
+  BNF-06  Tracabilité  : chaque observation stocke source, URL et date d'extraction
 
 
 ================================================================================
-DIFFICULTÉS ET DÉCISIONS IMPORTANTES
+4. PUBLIC CIBLE ET USER STORIES
 ================================================================================
 
-2026-11-04 :
-  - Décision : séparer les requirements.txt backend et etl pour isoler
-    les dépendances. L'ETL utilise Pandas/NumPy qui ne sont pas nécessaires
-    au backend. Cela allège les environnements et évite les conflits de versions.
+PUBLIC CIBLE :
+  - Étudiants en climatologie ou sciences de l'environnement
+  - Enseignants cherchant des données officielles illustrées
+  - Curieux du climat souhaitant comprendre El Niño / La Niña
 
+USER STORIES :
+
+  US-01  En tant qu'utilisateur, je veux voir l'évolution de l'indice ONI sur
+         un graphique afin de visualiser les phases climatiques dans le temps.
+
+  US-02  En tant qu'utilisateur, je veux filtrer la période affichée (par dates
+         ou par préréglages 10/30/50 ans) afin de me concentrer sur une époque.
+
+  US-03  En tant qu'utilisateur, je veux connaître la phase climatique actuelle
+         (El Niño, La Niña, Neutre) et la dernière valeur ONI mesurée.
+
+  US-04  En tant qu'utilisateur, je veux sélectionner deux épisodes historiques
+         et les comparer graphiquement pour analyser leurs ressemblances.
+
+  US-05  En tant qu'utilisateur, je veux être informé des limites de la
+         comparaison pour ne pas sur-interpréter les résultats.
+
+  US-06  En tant qu'administrateur, je veux pouvoir relancer le pipeline ETL
+         sans risquer de créer des doublons en base.
+
+
+================================================================================
+5. PARCOURS UTILISATEUR ET WIREFRAMES
+================================================================================
+
+PARCOURS 1 — CONSULTATION DU DASHBOARD :
+
+  [Header avec navigation]
+       |
+       v
+  [FilterBar : Période Du [date] au [date] | 10 ans | 30 ans | 50 ans | Tout]
+       |
+       v
+  [Graphique ONI (AreaChart) : axe X = années, axe Y = anomalie °C]
+  [Lignes de référence : +0.5 / 0 / -0.5]
+       |
+       v
+  [Stats : Dernière observation | Phase actuelle | Max | Min | Nb observations]
+
+PARCOURS 2 — COMPARAISON D'ÉPISODES :
+
+  [Navigation → Comparaison]
+       |
+       v
+  [Sélecteur Épisode A : dropdown liste des épisodes]
+  [Sélecteur Épisode B : dropdown liste des épisodes]
+       |
+       v
+  [Stats Épisode A]          [Stats Épisode B]
+  Durée / Pic / Période      Durée / Pic / Période
+       |
+       v
+  [Graphique comparatif (LineChart) : courbe A (orange) + courbe B (bleu)]
+  [Alignés par offset depuis le début de chaque épisode]
+       |
+       v
+  [Section interprétation : Lecture des résultats + Limites à garder en tête]
+
+ÉTATS ALTERNATIFS :
+  - Chargement : spinner animé + texte "Chargement..."
+  - Erreur API : message "Impossible de charger les données"
+  - Aucune donnée : message "Aucune observation sur cette période"
+
+
+================================================================================
+6. CRITÈRES D'ACCEPTATION
+================================================================================
+
+  CA-01  Le pipeline ETL télécharge le fichier NOAA et insère 921 observations
+         sans erreur. Un second lancement n'insère aucun doublon.
+
+  CA-02  La route GET /api/v1/observations retourne les observations triées
+         par date, filtrées par start_date/end_date, paginées correctement.
+         Une date invalide retourne HTTP 422 (jamais 500).
+
+  CA-03  La route GET /api/v1/episodes/ retourne les épisodes identifiés selon
+         le critère NOAA : ONI ≥ ±0.5 °C sur ≥ 5 saisons consécutives.
+
+  CA-04  La route GET /api/v1/episodes/{id} retourne les observations de
+         l'épisode. Un id inexistant retourne HTTP 404.
+
+  CA-05  Le Dashboard affiche la phase actuelle correcte en fonction du dernier
+         ONI : El Niño (≥ +0.5), La Niña (≤ -0.5), Neutre (entre les deux).
+
+  CA-06  Un changement de période dans le Dashboard déclenche un nouveau fetch
+         et met à jour le graphique et les statistiques.
+
+  CA-07  La page Comparaison affiche un graphique avec les deux courbes alignées
+         dès que les deux épisodes sont sélectionnés.
+
+  CA-08  Les limites méthodologiques sont visibles dans l'interface, sans action
+         supplémentaire de l'utilisateur.
+
+  CA-09  59 tests passent (12 ETL + 35 backend + 12 frontend) sans erreur.
+
+
+================================================================================
+7. DIAGRAMME UML DE CAS D'UTILISATION
+================================================================================
+
+Source : docs/diagrams/usecase.mmd
+
+Acteurs :
+  - Utilisateur  : consulte le dashboard, compare des épisodes
+  - Administrateur : déclenche le pipeline ETL
+  - NOAA CPC     : source externe des données (acteur passif)
+
+Cas d'utilisation principaux :
+  UC1  Consulter le Dashboard
+         inclut : Filtrer par période, Appliquer un préréglage,
+                  Visualiser le graphique ONI, Lire les statistiques
+  UC2  Comparer deux épisodes
+         inclut : Sélectionner Épisode A/B, Lire le graphique comparatif,
+                  Lire l'interprétation et les limites
+  UC3  Lancer le pipeline ETL
+         inclut : Télécharger les données NOAA, Insérer en base
+
+Relations :
+  - UC1 → UC1a (Filtrer) : «inclut»
+  - UC1a → UC1b (Appliquer préréglage) : «inclut»
+  - UC3 → NOAA : «fournit»
+
+
+================================================================================
+8. DIAGRAMME DE CLASSES
+================================================================================
+
+Source : docs/diagrams/classes.mmd
+
+Classes principales (backend) :
+
+  Observation (modèle SQLAlchemy — table BDD)
+    id, season, year, period_start, sst_total, oni,
+    source, source_url, extraction_date
+
+  ObservationOut (schéma Pydantic — sortie API)
+    Sous-ensemble d'Observation, avec model_validate() pour conversion ORM→JSON
+
+  ObservationPage (schéma de pagination)
+    total, page, page_size, results: List[ObservationOut]
+
+  EpisodeSummary (schéma Pydantic — liste épisodes)
+    id, type, start_season, start_year, end_season, end_year,
+    duration, peak_oni, peak_season, peak_year
+
+  EpisodeDetail (hérite EpisodeSummary)
+    + observations: List[ObservationOut]
+
+  ObservationService
+    get_observations(db, start_date, end_date, page, page_size) → ObservationPage
+
+  EpisodeService
+    THRESHOLD = 0.5, MIN_DURATION = 5
+    get_all_episodes(db) → List[EpisodeSummary]
+    get_episode_by_id(db, id) → EpisodeDetail
+    _build_episodes(observations) → List[dict]  (algorithme run-length)
+
+Relations :
+  EpisodeDetail hérite EpisodeSummary
+  ObservationPage contient 0..* ObservationOut
+  EpisodeDetail contient 1..* ObservationOut
+  EpisodeService lit Observation, produit EpisodeSummary / EpisodeDetail
+  ObservationService lit Observation, produit ObservationPage
+
+
+================================================================================
+9. DIAGRAMME DE DOMAINE
+================================================================================
+
+Source : docs/diagrams/domaine.mmd
+
+Entités métier :
+
+  NOAA CPC
+    └─ publie ──> Fichier texte brut (SEAS YR TOTAL ANOM)
+
+  Pipeline ETL
+    └─ transforme ──> Observation nettoyée
+                        season, year, sst_total, oni, period_start
+                        source, source_url, extraction_date
+
+  Base de données
+    └─ stocke ──> Table observations (921 lignes, 1950-2026)
+
+  Épisode ENSO  (calculé en mémoire, pas de table dédiée)
+    type   : el_nino | la_nina
+    durée  : nombre de saisons consécutives dépassant le seuil
+    pic    : valeur ONI maximale (El Niño) ou minimale (La Niña)
+
+  Phase ONI  (calculée depuis la dernière observation)
+    El Niño  : oni >= +0.5
+    Neutre   : -0.5 < oni < +0.5
+    La Niña  : oni <= -0.5
+
+Flux principal :
+  NOAA → ETL → observations → API → Frontend (Dashboard + Comparaison)
+  observations → EpisodeService (calcul en mémoire) → Épisodes → Comparaison
+
+
+================================================================================
+10. DIAGRAMME DE SÉQUENCE
+================================================================================
+
+Source : docs/diagrams/sequence_dashboard.mmd
+
+Scénario nominal — Consultation du Dashboard :
+
+  1. L'utilisateur ouvre l'application
+  2. React (Dashboard) envoie GET /api/v1/observations?page_size=200
+  3. FastAPI interroge PostgreSQL : SELECT * ORDER BY period_start LIMIT 200
+  4. PostgreSQL retourne la liste des observations
+  5. FastAPI sérialise en JSON {total, page, results:[...]}
+  6. React calcule la phase (dernier ONI) et affiche graphique + stats
+
+  Variante — Changement de période :
+  7. L'utilisateur modifie la date de début
+  8. React envoie GET /api/v1/observations?start_date=...&page_size=200
+  9. FastAPI filtre : WHERE period_start >= start_date
+  10. React reçoit les données filtrées, met à jour l'affichage
+
+  Variante — Préréglage :
+  11. L'utilisateur clique "10 ans"
+  12. React calcule start_date = aujourd'hui - 10 ans
+  13. Enchaîne sur la variante précédente (étapes 8-10)
+
+
+================================================================================
+11. ARCHITECTURE TECHNIQUE
+================================================================================
+
+Source : docs/diagrams/architecture.mmd
+
+COUCHES :
+
+  Navigateur (Client)
+    React 19 + TypeScript compilé par Vite 8
+    Pages      : Dashboard, Comparison
+    Hooks      : useObservations, useEpisodes
+    Graphiques : Recharts (AreaChart, LineChart)
+    Proxy Vite : /api → http://localhost:8000 (évite CORS en dev)
+
+  Serveur (Backend — FastAPI)
+    Routers    : /api/v1/observations, /api/v1/episodes
+    Services   : ObservationService, EpisodeService
+    Modèles    : SQLAlchemy (Observation)
+    Schémas    : Pydantic v2 (validation entrée/sortie)
+    Config     : Pydantic Settings (variables d'environnement)
+
+  Données (PostgreSQL 15)
+    Table      : observations (9 colonnes)
+    Migrations : Alembic (versionné dans alembic/versions/)
+    Démarrage  : Docker Compose (infrastructure/docker-compose.yml)
+
+  ETL (Python indépendant)
+    extract.py   : requête HTTP vers NOAA
+    transform.py : nettoyage Pandas + mapping saisons
+    load.py      : INSERT ON CONFLICT DO NOTHING
+    pipeline.py  : orchestration des 3 étapes
+
+DÉCISIONS D'ARCHITECTURE :
+
+  - ETL séparé du backend : peut tourner en cron sans redémarrer l'API
+  - Épisodes calculés en mémoire : pas de désynchronisation table/algorithme
+  - Proxy Vite : zéro configuration CORS côté backend en développement
+  - SQLite StaticPool pour les tests : pas de PostgreSQL requis pour pytest
+
+
+================================================================================
+12. MODÈLE DE DONNÉES SQL
+================================================================================
+
+Source : docs/diagrams/erd.mmd
+
+TABLE : observations
+
+  Colonne         Type            Contrainte
+  ───────────     ────────────    ──────────────────────────────────────────
+  id              SERIAL          PRIMARY KEY
+  season          VARCHAR(3)      NOT NULL — DJF JFM FMA MAM AMJ MJJ JJA JAS ASO SON OND NDJ
+  year            SMALLINT        NOT NULL — ex : 1997
+  period_start    DATE            NOT NULL — 1er jour du mois de début de saison
+  sst_total       NUMERIC(5,2)    nullable — température SST absolue en °C (Niño 3.4)
+  oni             NUMERIC(5,2)    NOT NULL — anomalie ONI en °C
+  source          VARCHAR(100)    NOT NULL — ex : "NOAA CPC - ONI v6"
+  source_url      VARCHAR(255)    NOT NULL — URL de téléchargement
+  extraction_date TIMESTAMPTZ     NOT NULL — horodatage UTC de l'extraction
+
+CONTRAINTES :
+  UNIQUE (season, year)   — nom : uq_observation_season_year
+    → empêche les doublons lors de relances successives du pipeline ETL
+
+INDEX :
+  ix_observations_period_start ON (period_start)
+    → accélère les requêtes avec filtre ou tri temporel
+
+NOTES :
+  - Pas de table épisodes : calculés en mémoire depuis observations
+  - Migration initiale gérée par Alembic (versions/6086fae92285_...)
+  - 921 observations en base (DJF 1950 → ASO 2026)
+
+
+================================================================================
+13. PIPELINE ETL
+================================================================================
+
+Source : docs/diagrams/etl.mmd
+
+ÉTAPES DU PIPELINE :
+
+  1. EXTRACT (etl/extract.py)
+     fetch_oni_raw() : GET https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt
+     Retourne le texte brut + dict de provenance (source, source_url, extraction_date)
+
+  2. TRANSFORM (etl/transform.py)
+     parse_raw()   : pandas.read_csv avec sep=r'\s+' → DataFrame 4 colonnes
+                     (SEAS, YR, TOTAL, ANOM)
+     clean()       : renommage colonnes, conversion types float/int,
+                     remplacement sentinelles -999 par NaN, suppression NaN,
+                     mapping SEASON_TO_MONTH → period_start, filtre 12 saisons valides,
+                     dédoublonnage (season + year), tri par period_start
+     add_provenance() : ajout colonnes source, source_url, extraction_date
+
+  3. LOAD (etl/load.py)
+     prepare_for_db() : conversion DataFrame → liste de dicts
+     insert_observations() : INSERT INTO observations ... ON CONFLICT DO NOTHING
+     → Idempotent : relançable sans risque de doublon
+
+MAPPING SAISON → MOIS (period_start) :
+  DJF→01  JFM→02  FMA→03  MAM→04  AMJ→05  MJJ→06
+  JJA→07  JAS→08  ASO→09  SON→10  OND→11  NDJ→12
+
+RÉSULTAT VÉRIFIÉ (2026-11-05) :
+  - 921 observations importées, 0 doublon, 0 erreur
+  - Période : DJF 1950 → ASO 2026
+  - 2e import : 0 insertions, 921 ignorées (contrainte UNIQUE)
+
+
+================================================================================
+15. QUALITÉ ET STRATÉGIE DE TESTS
+================================================================================
+
+BILAN GLOBAL :
+
+  Couche    Outil           Fichier(s)                       Tests   Résultat
+  ───────   ─────────────   ──────────────────────────────   ─────   ────────
+  ETL       Pytest          etl/tests/test_transform.py      12/12   PASSED
+  Backend   Pytest          backend/tests/test_observations  35/35   PASSED
+                            backend/tests/test_episodes.py
+                            backend/tests/test_main.py
+  Frontend  Vitest          frontend/src/test/Dashboard.test 12/12   PASSED
+                            frontend/src/test/Comparison.test
+  TOTAL                                                       59/59   PASSED
+
+TESTS FONCTIONNELS EXIGÉS (3) :
+
+  TF-1 — ETL : test_functional_etl_parse_raw_noaa_text_to_internal_format
+    Simule le format texte exact NOAA (SEAS YR TOTAL ANOM) → parse_raw() →
+    clean() → vérifie season, year, oni, sst_total, period_start, types.
+
+  TF-2 — API : test_functional_api_filtered_results_contain_correct_oni_values
+    Filtre 2000-01-01 → 2000-12-31 → vérifie total=2 et valeurs ONI exactes.
+    Variante : 4 formats de dates invalides → tous rejetés avec HTTP 422.
+
+  TF-3 — Frontend : [FONCTIONNEL 3] les valeurs affichées se mettent à jour
+    Chargement FIXTURE_PAGE_1 (phase=Neutre) → changement de date →
+    FIXTURE_FILTERED (phase=La Niña) → vérifie que "Neutre" disparaît.
+
+STRATÉGIE :
+
+  - SQLite + StaticPool pour les tests backend : pas de PostgreSQL requis
+  - Fixtures indépendantes : chaque test crée et détruit sa propre base
+  - Données fictives clairement identifiées (source: 'TEST') : jamais
+    présentées comme des valeurs ONI officielles NOAA
+  - Mocks fetch (vi.stubGlobal) pour isoler le frontend de l'API réelle
+  - Pas de mock de BDD pour le backend : tests sur vraie base SQLite
+    (réduit les faux positifs dus au découplage mock/réel)
+
+
+================================================================================
+16. SÉCURITÉ
+================================================================================
+
+MESURES EN PLACE :
+
+  - Validation Pydantic v2 sur tous les paramètres d'entrée (dates, pagination)
+    → HTTP 422 automatique pour tout format invalide ou valeur hors bornes
+  - Paramètres SQL via SQLAlchemy ORM : pas de concaténation de chaînes,
+    pas de risque d'injection SQL
+  - Variables sensibles (DATABASE_URL, mot de passe) stockées dans .env
+    (non versionné — .gitignore), jamais en clair dans le code
+  - Import ETL depuis une seule URL NOAA officielle, contrôlée en dur dans
+    le code (pas de paramètre utilisateur pour l'URL source)
+  - Contrainte UNIQUE sur (season, year) : protection contre les insertions
+    en double lors de scripts malveillants ou de relances multiples
+
+LIMITES (hors périmètre du projet) :
+
+  - Pas d'authentification ni d'autorisation (application de consultation)
+  - Pas de rate limiting sur l'API (environnement local/étude)
+  - Pas de HTTPS configuré (prévu en déploiement, voir section 17)
+  - Pas de validation des données NOAA (confiance dans la source officielle)
+
+
+================================================================================
+17. PROPOSITION DE DÉPLOIEMENT
+================================================================================
+
+ENVIRONNEMENT CIBLE : VPS ou service cloud (ex. Render, Railway, Fly.io)
+
+SCHÉMA PROPOSÉ :
+
+  [Navigateur] ──HTTPS──> [Nginx reverse proxy]
+                                 |
+                    ┌────────────┴────────────┐
+                    v                         v
+              [FastAPI / Uvicorn]      [React build statique]
+              (Gunicorn multi-workers)  (servi par Nginx)
+                    |
+              [PostgreSQL 15]
+              (service managé ou container)
+
+ÉTAPES DE DÉPLOIEMENT :
+
+  1. Build frontend : npm run build → dist/ (fichiers statiques)
+  2. Variables d'environnement : DATABASE_URL, ALLOWED_ORIGINS (CORS)
+  3. Migration BDD : alembic upgrade head
+  4. Premier import ETL : python -m etl.pipeline
+  5. Import récurrent : cron journalier ou hebdomadaire
+
+DOCKER :
+  infrastructure/docker-compose.yml déjà présent pour PostgreSQL.
+  Une extension avec services frontend + backend permettrait un déploiement
+  complet en une commande (docker compose up).
+
+CI/CD (proposition) :
+  - GitHub Actions : lint + tests à chaque push
+  - Déploiement automatique sur merge vers main
+
+
+================================================================================
+18. BILAN ET LIMITES
+================================================================================
+
+CE QUI FONCTIONNE :
+
+  - Pipeline ETL complet : 921 observations importées, idempotent
+  - API REST avec filtres, pagination et validation stricte (59 tests)
+  - Dashboard interactif avec graphique ONI et statistiques
+  - Identification des épisodes ENSO conforme au critère NOAA
+  - Comparaison de deux épisodes alignés par offset
+  - 59 tests passants sur les 3 couches (ETL, Backend, Frontend)
+
+LIMITES TECHNIQUES :
+
+  - Les épisodes sont calculés en mémoire à chaque requête : sur de très
+    grands jeux de données, une mise en cache serait nécessaire
+  - Le proxy Vite n'est valable qu'en développement ; un reverse proxy
+    (Nginx) est requis en production pour servir frontend et API
+  - Python 3.9.6 (macOS système) : compatible mais en fin de support ;
+    Python 3.12+ est recommandé pour la production
+
+LIMITES MÉTHODOLOGIQUES (affichées dans l'UI) :
+
+  1. Une saison neutre entre deux séquences crée deux épisodes distincts,
+     même si NOAA les regroupe parfois dans ses publications officielles
+  2. L'indice ONI ne capte pas les événements Modoki (El Niño à déplacement
+     ouest) ni les variabilités locales et régionales
+  3. Ressemblance de forme ≠ impacts climatiques identiques
+  4. Les données NOAA sont révisées périodiquement (rétroactivement)
+  5. L'alignement par offset est purement positionnel : deux épisodes de
+     durées différentes ne partagent aucun repère temporel commun
+
+AMÉLIORATIONS POSSIBLES :
+
+  - Ajout d'un endpoint épisodes avec filtre par type (El Niño / La Niña)
+  - Carte mondiale montrant les impacts régionaux d'un épisode sélectionné
+  - Export CSV des données filtrées
+  - Authentification pour protéger une future API d'administration
+  - Tests d'intégration end-to-end (Playwright ou Cypress)
+
+
+================================================================================
+19. SOURCES
+================================================================================
+
+DONNÉES :
+  NOAA CPC — Oceanic Niño Index (ONI) v6
+  https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt
+
+  NOAA — Définition officielle des épisodes El Niño / La Niña
+  https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php
+
+TECHNOLOGIES :
+  FastAPI          https://fastapi.tiangolo.com
+  Pydantic v2      https://docs.pydantic.dev/latest
+  SQLAlchemy 2     https://docs.sqlalchemy.org/en/20
+  Alembic          https://alembic.sqlalchemy.org
+  React 19         https://react.dev
+  Vite 8           https://vitejs.dev
+  Recharts         https://recharts.org
+  Vitest           https://vitest.dev
+  Pandas           https://pandas.pydata.org
+  Docker Compose   https://docs.docker.com/compose
+
+RÉFÉRENCES CLIMATOLOGIQUES :
+  Trenberth, K.E. (1997). "The Definition of El Niño."
+  Bulletin of the American Meteorological Society, 78(12), 2771-2778.
 
 ================================================================================
 FIN DU DOCUMENT
 ================================================================================
+

@@ -1,19 +1,3 @@
-"""
-Service d'identification des épisodes ENSO.
-
-MÉTHODE :
-  Critère NOAA officiel — un épisode est reconnu quand l'indice ONI
-  dépasse le seuil ±0.5°C pendant au moins 5 saisons glissantes
-  de 3 mois consécutives.
-
-LIMITES CONNUES :
-  - L'algorithme est strict : une saison neutre entre deux séquences
-    crée deux épisodes distincts, même si NOAA les regroupe parfois.
-  - Le seuil de 5 saisons est appliqué sans tolérance d'interruption.
-  - Les données NOAA sont révisées périodiquement : les identifiants
-    d'épisodes peuvent changer lors d'une mise à jour des observations.
-"""
-
 from typing import List, Optional
 
 from sqlalchemy.orm import Session
@@ -22,20 +6,11 @@ from app.models.observation import Observation
 from app.schemas.episode import EpisodeDetail, EpisodeSummary
 from app.schemas.observation import ObservationOut
 
-# Seuil NOAA (°C)
 THRESHOLD = 0.5
-# Durée minimale NOAA (saisons)
 MIN_DURATION = 5
 
 
 def _build_episodes(observations: List[Observation]) -> List[dict]:
-    """
-    Identifie les épisodes El Niño et La Niña depuis une liste
-    d'observations triées par period_start.
-
-    Retourne une liste de dicts contenant les métadonnées et les
-    observations brutes de chaque épisode.
-    """
     episodes: List[dict] = []
     n = len(observations)
     i = 0
@@ -53,7 +28,6 @@ def _build_episodes(observations: List[Observation]) -> List[dict]:
             i += 1
             continue
 
-        # Avance tant que la condition est vérifiée
         j = i
         while j < n:
             v = float(observations[j].oni)
@@ -95,7 +69,6 @@ def _build_episodes(observations: List[Observation]) -> List[dict]:
 
 
 def get_all_episodes(db: Session) -> List[EpisodeSummary]:
-    """Retourne la liste de tous les épisodes identifiés (sans observations)."""
     observations = (
         db.query(Observation).order_by(Observation.period_start).all()
     )
@@ -107,7 +80,6 @@ def get_all_episodes(db: Session) -> List[EpisodeSummary]:
 
 
 def get_episode_detail(db: Session, episode_id: int) -> Optional[EpisodeDetail]:
-    """Retourne un épisode avec sa série ONI complète, ou None si introuvable."""
     observations = (
         db.query(Observation).order_by(Observation.period_start).all()
     )

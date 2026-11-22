@@ -94,7 +94,6 @@ export function Comparison() {
 
       {!loadingList && !errorList && (
         <>
-          {/* Sélecteurs */}
           <div className="comparison-selectors">
             <EpisodeSelector
               episodes={episodes}
@@ -125,7 +124,6 @@ export function Comparison() {
             </div>
           )}
 
-          {/* Statistiques côte à côte */}
           {(detail1 || detail2) && (
             <div className="comparison-stats">
               <div>
@@ -137,12 +135,10 @@ export function Comparison() {
             </div>
           )}
 
-          {/* Graphique comparatif */}
           {detail1 && detail2 && (
             <ComparisonChart episode1={detail1} episode2={detail2} />
           )}
 
-          {/* Interprétation */}
           {detail1 && detail2 && (
             <div className="interpretation-box">
               <p className="interpretation-title">Lecture des résultats</p>
@@ -161,7 +157,6 @@ export function Comparison() {
             </div>
           )}
 
-          {/* Invitation à sélectionner */}
           {!detail1 && !detail2 && !loadingDetail && (
             <div className="no-data">
               Sélectionnez deux épisodes pour comparer leur évolution.

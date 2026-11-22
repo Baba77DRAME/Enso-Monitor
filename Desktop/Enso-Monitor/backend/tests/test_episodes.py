@@ -1,16 +1,5 @@
-"""
-Tests de la route /api/v1/episodes/.
-
-Les données utilisées sont des FIXTURES DE TEST (pas des valeurs NOAA).
-Elles forment deux épisodes contrôlés : 1 El Niño (6 saisons) + 1 La Niña (5 saisons).
-"""
-
 import pytest
 
-
-# ---------------------------------------------------------------------------
-# Liste des épisodes
-# ---------------------------------------------------------------------------
 
 def test_list_episodes_status_200(episode_client):
     r = episode_client.get("/api/v1/episodes/")
@@ -54,10 +43,6 @@ def test_episodes_sorted_chronologically(episode_client):
     assert years == sorted(years)
 
 
-# ---------------------------------------------------------------------------
-# Détail d'un épisode
-# ---------------------------------------------------------------------------
-
 def test_episode_detail_status_200(episode_client):
     r = episode_client.get("/api/v1/episodes/1")
     assert r.status_code == 200
@@ -81,10 +66,6 @@ def test_episode_not_found_returns_404(episode_client):
     r = episode_client.get("/api/v1/episodes/999")
     assert r.status_code == 404
 
-
-# ---------------------------------------------------------------------------
-# Cas sans données : aucun épisode identifiable
-# ---------------------------------------------------------------------------
 
 def test_no_episodes_when_database_empty(empty_db_client):
     r = empty_db_client.get("/api/v1/episodes/")
